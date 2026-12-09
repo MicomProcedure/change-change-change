@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Ccc.Infrastructure.UI;
 using Ccc.Presentation;
 using Cysharp.Threading.Tasks;
 using R3;
@@ -23,7 +24,8 @@ namespace Ccc.Infrastructure.Gameplay
         [SerializeField] private GameplayErrorView _gameplayErrorView;
         [SerializeField] private DotweenFeedbackView _feedbackView;
         [SerializeField] private TMP_Text _gameModeText;
-        [SerializeField] private TMP_Text _difficultyText;
+        [Tooltip("プレイ中の難易度に対応するGameObjectを表示するView。")]
+        [SerializeField] private GameDifficultyView _gameDifficultyView;
 
         [Header("Countdown")]
         [SerializeField] private CountdownView _countdownView;
@@ -106,11 +108,6 @@ namespace Ccc.Infrastructure.Gameplay
                 _gameModeText.text = state.GameModeText;
             }
 
-            if (_difficultyText != null)
-            {
-                _difficultyText.text = state.DifficultyText;
-            }
-
             if (_lifeView != null)
             {
                 _lifeView.Render(state.Life);
@@ -155,6 +152,11 @@ namespace Ccc.Infrastructure.Gameplay
             if (settings == null)
             {
                 throw new ArgumentNullException(nameof(settings));
+            }
+
+            if (_gameDifficultyView != null)
+            {
+                _gameDifficultyView.Render(settings.Difficulty);
             }
 
             if (_expressionView == null ||
@@ -248,17 +250,23 @@ namespace Ccc.Infrastructure.Gameplay
         /// Result画面を表示します。
         /// </summary>
         /// <param name="result">Result画面の表示状態。</param>
-        public void ShowResult(GameplayResultViewStateDto result)
+        /// <param name="cancellationToken">Result画面の表示演出を中断するトークン。</param>
+        /// <returns>Result画面の表示演出の完了を表す非同期処理。</returns>
+        public UniTask ShowResultAsync(
+            GameplayResultViewStateDto result,
+            System.Threading.CancellationToken cancellationToken)
         {
             if (result == null)
             {
                 throw new ArgumentNullException(nameof(result));
             }
 
-            if (_gameplayNavigationView != null)
+            if (_gameplayNavigationView == null)
             {
-                _gameplayNavigationView.RenderResult(result);
+                return UniTask.CompletedTask;
             }
+
+            return _gameplayNavigationView.RenderResultAsync(result, cancellationToken);
         }
 
         /// <summary>
@@ -363,7 +371,7 @@ namespace Ccc.Infrastructure.Gameplay
             LogMissingReferenceIfNecessary(_gameplayErrorView, nameof(_gameplayErrorView));
             LogMissingReferenceIfNecessary(_feedbackView, nameof(_feedbackView));
             LogMissingReferenceIfNecessary(_gameModeText, nameof(_gameModeText));
-            LogMissingReferenceIfNecessary(_difficultyText, nameof(_difficultyText));
+            LogMissingReferenceIfNecessary(_gameDifficultyView, nameof(_gameDifficultyView));
             LogMissingReferenceIfNecessary(_countdownView, nameof(_countdownView));
             LogMissingReferenceIfNecessary(_inputBlocker, nameof(_inputBlocker));
         }
